@@ -2,9 +2,11 @@
 
 import os
 import pandas as pd
+import json
 import pytest
 
 from penguins_etl.pipeline import extract, transform, load
+from penguins_etl.main import main
 
 FIXTURE = os.path.join(os.path.dirname(__file__), "fixtures", "sample.csv")
 
@@ -85,3 +87,14 @@ def test_full_pipeline_on_sample_produces_expected_summary(tmp_path):
     assert saved["species"].tolist() == ["Adelie", "Adelie", "Gentoo"]
     assert saved["penguin_count"].tolist() == [1, 2, 1]
     assert saved["avg_body_mass_kg"].tolist() == pytest.approx([3.25, 3.775, 4.5])
+
+# Mtrics test (extra credit)
+def test_main_writes_expected_metrics_for_sample(tmp_path, monkeypatch):
+    monkeypatch.setenv("INPUT_SOURCE", FIXTURE)
+    monkeypatch.setenv("OUTPUT_DIR", str(tmp_path))
+    main()
+    saved = json.loads((tmp_path / "metrics.json").read_text())
+    assert saved["records_read"] == 5
+    assert saved["records_rejected"] == 1
+    assert saved["records_written"] == 3
+    assert saved["elapsed_seconds"] >= 0
